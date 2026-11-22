@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from "react";
 import type { Question, QuestionType } from "@/lib/types";
+import { auth } from "@/lib/firebase";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -85,6 +86,54 @@ export default function QuestionForm({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const [aiTopic, setAiTopic] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [aiError, setAiError] = useState("");
+
+  async function handleGenerate() {
+    if (!aiTopic.trim()) {
+      setAiError("Enter a topic first.");
+      return;
+    }
+    setAiError("");
+    setGenerating(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch("/api/generate-question", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken, questionType: type, topic: aiTopic }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate.");
+      const draft = data.draft as {
+        prompt: string;
+        choices?: string[];
+        correctIndex?: number;
+        code?: string;
+        correctAnswer?: string;
+        starterCode?: string;
+        expectedStdout?: string;
+      };
+
+      setPrompt(draft.prompt);
+      if (type === "multiple_choice") {
+        if (draft.choices?.length) setChoices(draft.choices);
+        if (typeof draft.correctIndex === "number") setCorrectIndex(draft.correctIndex);
+      } else if (CODE_TYPES.has(type)) {
+        if (draft.code) setCode(draft.code);
+        if (draft.correctAnswer) setCorrectAnswer(draft.correctAnswer);
+      } else if (type === "code_exercise") {
+        setStarterCode(draft.starterCode ?? "");
+        if (draft.expectedStdout) setExpectedStdout(draft.expectedStdout);
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "Failed to generate.");
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   // Soft duplicate order warning
   const duplicate = existingQuestions.find(
@@ -230,6 +279,32 @@ export default function QuestionForm({
               : duplicate.prompt}
             &rdquo;) also uses this order number.
           </p>
+        )}
+      </Field>
+
+      <Field
+        label="Draft with AI"
+        hint="Fills in the prompt, and the answer key below, for the question type selected above. The AI doesn't run the code it writes — double-check any generated answer/output before saving."
+      >
+        <div className="flex gap-2">
+          <Input
+            value={aiTopic}
+            onChange={(e) => setAiTopic(e.target.value)}
+            placeholder="Topic, e.g. 'list slicing'"
+            className="flex-1"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleGenerate}
+            loading={generating}
+            loadingLabel="Generating…"
+          >
+            ✨ Generate question + answer
+          </Button>
+        </div>
+        {aiError && (
+          <p className="mt-1.5 text-xs text-danger">{aiError}</p>
         )}
       </Field>
 

@@ -38,6 +38,12 @@ review by hand. It's intentionally scoped to one teacher and one student.
   per question. A badge shows how many are waiting.
 - **Per-assignment grading view** showing the student's full answer history
   and scores, with inline grading for anything still pending.
+- **Draft with AI** — in the question editor, type a topic and generate a
+  full draft with Claude: the prompt text plus the type-specific answer key
+  (choices + correct option, code + expected output, or starter code +
+  expected stdout, depending on the question type selected). The AI doesn't
+  execute the code it writes, so review the generated answer/output before
+  saving — nothing is saved until you submit the form.
 - **Lessons** — author an ordered sequence of text and Python code blocks,
   mark individual code blocks runnable, and publish / un-publish each lesson
   independently of assignments.
@@ -85,6 +91,11 @@ Code written anywhere (the Playground, code-exercise questions, lesson code
 blocks) is syntax-highlighted like a native Python editor (keywords, strings,
 comments, numbers).
 
+### Appearance
+- **Dark mode toggle** — a sun/moon button in the nav bar switches the whole
+  app between light and dark. Defaults to light and is remembered per
+  browser (`localStorage`); it does not follow the OS theme.
+
 ## Firebase project setup
 
 1. Go to [Firebase console](https://console.firebase.google.com) and create a new project.
@@ -109,7 +120,15 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 NEXT_PUBLIC_FIREBASE_APP_ID=
 NEXT_PUBLIC_TEACHER_EMAIL=
 NEXT_PUBLIC_STUDENT_EMAIL=
+ANTHROPIC_API_KEY=
 ```
+
+`ANTHROPIC_API_KEY` is server-only (no `NEXT_PUBLIC_` prefix) and powers the
+"Draft with AI" button. Get one from the
+[Anthropic console](https://console.anthropic.com). The API route that uses
+it (`app/api/generate-question`) verifies the caller is signed in as the
+teacher by checking their Firebase ID token directly against Google's public
+keys — no service account or `firebase-admin` required.
 
 ## Role configuration
 
@@ -144,5 +163,5 @@ Open [http://localhost:3000](http://localhost:3000). Unauthenticated visitors ar
 
 1. Push to GitHub.
 2. Import the repo in [Vercel](https://vercel.com/new).
-3. Add all six `NEXT_PUBLIC_FIREBASE_*` environment variables plus `NEXT_PUBLIC_TEACHER_EMAIL` and `NEXT_PUBLIC_STUDENT_EMAIL` in Vercel → Project Settings → Environment Variables.
+3. Add all six `NEXT_PUBLIC_FIREBASE_*` environment variables plus `NEXT_PUBLIC_TEACHER_EMAIL`, `NEXT_PUBLIC_STUDENT_EMAIL`, and `ANTHROPIC_API_KEY` in Vercel → Project Settings → Environment Variables.
 4. Deploy.
