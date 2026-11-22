@@ -4,6 +4,7 @@ import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
+import { useTheme } from "@/contexts/ThemeContext";
 
 // The default fallback highlight style basicSetup wires in is intentionally
 // muted. This mirrors a typical native Python editor's palette (VS Code
@@ -34,6 +35,12 @@ export default function PythonEditorInner({
   readOnly = false,
   minHeight = "12rem",
 }: PythonEditorInnerProps) {
+  // CodeMirror has no awareness of the site's own theme, so it's sourced
+  // from the same context the nav toggle writes to. The custom light-tuned
+  // highlight style (e.g. black operators) is only layered on in light mode
+  // — on CodeMirror's bundled dark theme those colors would be unreadable.
+  const { theme } = useTheme();
+
   return (
     <div className="overflow-hidden rounded-md border border-border">
       <CodeMirror
@@ -42,6 +49,7 @@ export default function PythonEditorInner({
         readOnly={readOnly}
         editable={!readOnly}
         minHeight={minHeight}
+        theme={theme}
         basicSetup={{
           // Autocompletion is off on purpose — don't let the editor write the
           // answer for a student who is learning.
@@ -53,7 +61,7 @@ export default function PythonEditorInner({
         extensions={[
           python(),
           EditorView.lineWrapping,
-          syntaxHighlighting(pythonHighlightStyle),
+          ...(theme === "light" ? [syntaxHighlighting(pythonHighlightStyle)] : []),
         ]}
         className="text-sm"
       />

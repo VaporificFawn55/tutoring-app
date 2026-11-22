@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { cx } from "./cx";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface NavLinkItem {
   href: string;
@@ -61,14 +62,17 @@ export function NavBar({ brand, links = [] }: NavBarProps) {
           </div>
         )}
       </div>
-      <button
-        onClick={() =>
-          signOut(auth).then(() => router.replace("/login"))
-        }
-        className="text-sm text-ink-muted hover:text-ink"
-      >
-        Sign out
-      </button>
+      <div className="flex items-center gap-3">
+        <ThemeToggle />
+        <button
+          onClick={() =>
+            signOut(auth).then(() => router.replace("/login"))
+          }
+          className="text-sm text-ink-muted hover:text-ink"
+        >
+          Sign out
+        </button>
+      </div>
     </nav>
   );
 }
