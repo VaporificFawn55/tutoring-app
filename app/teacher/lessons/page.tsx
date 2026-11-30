@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { getAllLessons } from "@/lib/lessons";
+import { getAllLessons, groupLessons } from "@/lib/lessons";
 import type { Lesson } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -61,47 +61,54 @@ export default function TeacherLessonsPage() {
         />
       )}
 
-      <ul className="space-y-2">
-        {lessons.map((l) => (
-          <Card
-            key={l.id}
-            as="li"
-            padding="sm"
-            className="flex items-center justify-between"
-          >
-            <span className="text-ink">
-              {l.title}
-              <Badge
-                tone={l.published === true ? "success" : "neutral"}
-                className="ml-2"
-              >
-                {l.published === true ? "Published" : "Draft"}
-              </Badge>
-            </span>
-            <div className="flex gap-1">
-              <Button size="sm" variant="ghost" onClick={() => togglePublish(l)}>
-                {l.published === true ? "Un-publish" : "Publish"}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-brand"
-                onClick={() => router.push(`/teacher/lessons/${l.id}`)}
-              >
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-danger"
-                onClick={() => handleDelete(l.id)}
-              >
-                Delete
-              </Button>
-            </div>
-          </Card>
+      <div className="space-y-6">
+        {groupLessons(lessons).map((group) => (
+          <section key={group.name}>
+            <h2 className="mb-2 text-lg font-semibold text-ink">{group.name}</h2>
+            <ul className="space-y-2">
+              {group.lessons.map((l) => (
+                <Card
+                  key={l.id}
+                  as="li"
+                  padding="sm"
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-ink">
+                    {l.title}
+                    <Badge
+                      tone={l.published === true ? "success" : "neutral"}
+                      className="ml-2"
+                    >
+                      {l.published === true ? "Published" : "Draft"}
+                    </Badge>
+                  </span>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => togglePublish(l)}>
+                      {l.published === true ? "Un-publish" : "Publish"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-brand"
+                      onClick={() => router.push(`/teacher/lessons/${l.id}`)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-danger"
+                      onClick={() => handleDelete(l.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </Container>
   );
 }

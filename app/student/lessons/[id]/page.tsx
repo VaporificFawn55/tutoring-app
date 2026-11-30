@@ -6,6 +6,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Lesson } from "@/lib/types";
 import { CodeRunner } from "@/components/code/CodeRunner";
+import { LessonText } from "@/components/LessonText";
 import { PythonEditor } from "@/components/code/PythonEditor";
 import { Container } from "@/components/ui/Container";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -48,6 +49,7 @@ export default function LessonReaderPage() {
     <Container width="wide">
       <PageHeader
         title={lesson.title}
+        titleSize="large"
         backHref="/student/lessons"
         backLabel="Lessons"
       />
@@ -55,13 +57,18 @@ export default function LessonReaderPage() {
       <div className="space-y-6">
         {lesson.blocks.map((block, i) =>
           block.kind === "text" ? (
-            <p key={i} className="whitespace-pre-wrap text-ink">
-              {block.text}
-            </p>
+            <LessonText key={i} text={block.text} />
           ) : block.runnable ? (
-            <CodeRunner key={i} initialCode={block.code} showStdin={false} />
+            // Lesson examples are short, so the boxes hug the code instead of
+            // using the roomy default meant for writing answers.
+            <CodeRunner
+              key={i}
+              initialCode={block.code}
+              showStdin={false}
+              minHeight="3rem"
+            />
           ) : (
-            <PythonEditor key={i} value={block.code} readOnly />
+            <PythonEditor key={i} value={block.code} readOnly minHeight="0" />
           )
         )}
       </div>

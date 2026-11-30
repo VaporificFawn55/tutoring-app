@@ -19,6 +19,7 @@ export default function NewLessonPage() {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
+  const [group, setGroup] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,6 +35,7 @@ export default function NewLessonPage() {
       const ref = await addDoc(collection(db, "lessons"), {
         title: title.trim(),
         summary: summary.trim(),
+        group: group.trim(),
         order: nextOrder,
         blocks: [],
         published: false,
@@ -70,6 +72,12 @@ export default function NewLessonPage() {
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
           />
+        </Field>
+        <Field
+          label="Group"
+          hint="Heading this lesson is listed under, like Loops. Optional."
+        >
+          <Input value={group} onChange={(e) => setGroup(e.target.value)} />
         </Field>
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="flex gap-3">

@@ -79,6 +79,8 @@ export type Lesson = {
   summary: string;
   order: number;
   blocks: LessonBlock[];
+  // Heading the lesson is listed under (e.g. "Loops"); absent or "" => "Other".
+  group?: string;
   tags?: string[];
   published: boolean;
   createdBy: string;

@@ -26,6 +26,7 @@ export default function LessonEditorPage() {
   const [published, setPublished] = useState(false);
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
+  const [group, setGroup] = useState("");
   const [order, setOrder] = useState(1);
   const [blocks, setBlocks] = useState<LessonBlock[]>([]);
   const [saving, setSaving] = useState(false);
@@ -42,6 +43,7 @@ export default function LessonEditorPage() {
       const l = { id: snap.id, ...snap.data() } as Lesson;
       setTitle(l.title);
       setSummary(l.summary);
+      setGroup(l.group ?? "");
       setOrder(l.order);
       setBlocks(l.blocks ?? []);
       setPublished(l.published === true);
@@ -73,6 +75,7 @@ export default function LessonEditorPage() {
       await updateDoc(doc(db, "lessons", id), {
         title: title.trim(),
         summary: summary.trim(),
+        group: group.trim(),
         order: Number(order),
         blocks,
         updatedAt: serverTimestamp(),
@@ -125,6 +128,12 @@ export default function LessonEditorPage() {
               onChange={(e) => setSummary(e.target.value)}
             />
           </Field>
+          <Field
+            label="Group"
+            hint="Heading this lesson is listed under, like Loops. Optional."
+          >
+            <Input value={group} onChange={(e) => setGroup(e.target.value)} />
+          </Field>
           <Field label="Order" hint="Position in the student's lesson library.">
             <Input
               type="number"
@@ -139,6 +148,12 @@ export default function LessonEditorPage() {
 
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-ink">Blocks</h2>
+          <p className="text-sm text-ink-muted">
+            To style text, start a line with <code># </code> for a header or{" "}
+            <code>## </code> for a smaller one, and wrap words in{" "}
+            <code>**two stars**</code> for bold. Indent a line 4 spaces to show it
+            as a sample.
+          </p>
 
           {blocks.length === 0 && (
             <p className="text-sm text-ink-muted">

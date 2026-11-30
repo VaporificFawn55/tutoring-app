@@ -25,6 +25,28 @@ export async function getAllLessons(): Promise<Lesson[]> {
   );
 }
 
+export const UNGROUPED = "Other";
+
+export type LessonGroup = { name: string; lessons: Lesson[] };
+
+/** Buckets already-sorted lessons by group. Groups appear in the order of their
+ * first lesson; lessons without a group come last, under "Other". */
+export function groupLessons(lessons: Lesson[]): LessonGroup[] {
+  const groups = new Map<string, Lesson[]>();
+  const ungrouped: Lesson[] = [];
+
+  for (const lesson of lessons) {
+    const name = lesson.group?.trim();
+    if (!name) ungrouped.push(lesson);
+    else groups.set(name, [...(groups.get(name) ?? []), lesson]);
+  }
+  if (ungrouped.length) {
+    groups.set(UNGROUPED, [...(groups.get(UNGROUPED) ?? []), ...ungrouped]);
+  }
+
+  return [...groups].map(([name, members]) => ({ name, lessons: members }));
+}
+
 export function newTextBlock(): LessonBlock {
   return { kind: "text", text: "" };
 }

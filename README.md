@@ -205,6 +205,33 @@ time of writing); see the current pricing before enabling billing.
 For protection in front of the whole site, open the Vercel project → Firewall
 and enable the bot protection rules, or Attack Challenge Mode during an attack.
 
+## Course lessons
+
+`content/lessons/` holds beginner Python lessons, one per topic, grouped under
+headings such as Basics and Loops. To add them to the Lessons tab:
+
+```bash
+npm run import-lessons
+```
+
+It asks for the teacher password and adds the lessons as **drafts**; publish
+each one from the Lessons tab. Options go after `--`:
+
+- `--publish` adds them already published.
+- `--remove-numbered` also deletes the earlier "Lesson 1: ..." set, if you
+  imported it, including any edits made to it.
+- `--check` only reads the files; no sign-in.
+
+Lessons whose title already exists are skipped. After importing, edit lessons in
+the app; changing the files doesn't update them. Only code blocks marked
+`python run` get a Run button (those boxes can't take `input()`).
+
+### Styling lesson text
+
+In a text block, start a line with `# ` for a header or `## ` for a smaller one,
+wrap words in `**two stars**` for bold, and indent a line 4 spaces to show it as
+a sample. The **Group** field sets which heading a lesson is listed under.
+
 ## Local development
 
 ```bash

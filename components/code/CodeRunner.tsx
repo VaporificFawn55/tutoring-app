@@ -17,6 +17,8 @@ export interface CodeRunnerProps {
   readOnly?: boolean;
   /** Show the editable "Program input" box (default true). */
   showStdin?: boolean;
+  /** Smallest editor height; the editor still grows to fit longer code. */
+  minHeight?: string;
   onCodeChange?: (code: string) => void;
   onRun?: (result: RunResult) => void;
   /** Run once automatically on mount (e.g. a runnable lesson block). */
@@ -29,6 +31,7 @@ export function CodeRunner({
   stdin: stdinProp,
   readOnly = false,
   showStdin = true,
+  minHeight,
   onCodeChange,
   onRun,
   autoRun = false,
@@ -73,6 +76,7 @@ export function CodeRunner({
         value={code}
         onChange={readOnly ? undefined : handleChange}
         readOnly={readOnly}
+        minHeight={minHeight}
       />
 
       {showStdin && (

@@ -3,6 +3,8 @@ import { cx } from "./cx";
 
 export interface PageHeaderProps {
   title: string;
+  /** "large" for reading pages, whose body has its own headers. */
+  titleSize?: "default" | "large";
   backHref?: string;
   backLabel?: string;
   actions?: React.ReactNode;
@@ -11,6 +13,7 @@ export interface PageHeaderProps {
 
 export function PageHeader({
   title,
+  titleSize = "default",
   backHref,
   backLabel = "Back",
   actions,
@@ -32,7 +35,14 @@ export function PageHeader({
             ← {backLabel}
           </Link>
         )}
-        <h1 className="truncate text-xl font-semibold text-ink">{title}</h1>
+        <h1
+          className={cx(
+            "truncate font-semibold text-ink",
+            titleSize === "large" ? "text-3xl" : "text-xl",
+          )}
+        >
+          {title}
+        </h1>
       </div>
       {actions && (
         <div className="flex shrink-0 items-center gap-3">{actions}</div>

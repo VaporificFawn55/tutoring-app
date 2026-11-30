@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "import-lessons": "node scripts/import-lessons.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",

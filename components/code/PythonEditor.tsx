@@ -10,7 +10,7 @@ import type { PythonEditorInnerProps } from "./PythonEditorInner";
 const PythonEditorInner = dynamic(() => import("./PythonEditorInner"), {
   ssr: false,
   loading: () => (
-    <div className="min-h-[12rem] animate-pulse rounded-md border border-border bg-canvas" />
+    <div className="min-h-[4rem] animate-pulse rounded-md border border-border bg-canvas" />
   ),
 });
 
