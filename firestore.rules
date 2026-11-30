@@ -39,18 +39,25 @@ service cloud.firestore {
       // No update/delete — the app never modifies this doc after creation.
     }
 
+    // "published" only controls what the student sees — it never makes
+    // content public. Every read requires one of the two known accounts, so
+    // anonymous bots (and self-registered accounts, which can't obtain a role)
+    // can't scrape content or answer keys through the Firebase API.
     match /lessons/{lid} {
-      allow read: if isTeacher() || resource.data.published == true;
+      allow read: if isTeacher() ||
+        (isStudent() && resource.data.published == true);
       allow write: if isTeacher();
     }
 
     match /assignments/{aid} {
-      allow read: if isTeacher() || resource.data.published == true;
+      allow read: if isTeacher() ||
+        (isStudent() && resource.data.published == true);
       allow write: if isTeacher();
 
       match /questions/{qid} {
         allow read: if isTeacher() ||
-          get(/databases/$(database)/documents/assignments/$(aid)).data.published == true;
+          (isStudent() &&
+           get(/databases/$(database)/documents/assignments/$(aid)).data.published == true);
         allow write: if isTeacher();
       }
 

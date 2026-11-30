@@ -10,9 +10,13 @@ import { POST } from "./route";
 const mockedAuth = vi.mocked(verifyTeacherToken);
 const fetchMock = vi.fn();
 
-function req(body: unknown) {
+let requestCount = 0;
+
+// Each request gets its own IP by default so tests don't trip the rate limiter.
+function req(body: unknown, ip = `test-${requestCount++}`) {
   return new Request("http://localhost/api/generate-question", {
     method: "POST",
+    headers: { "x-forwarded-for": ip },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
@@ -60,6 +64,25 @@ describe("request validation", () => {
   test.each(["", "   ", undefined])("400 on blank topic %j", async (topic) => {
     const res = await POST(req({ ...valid, topic }));
     expect(res.status).toBe(400);
+  });
+
+  test("400 on an oversized topic; never calls Anthropic", async () => {
+    const res = await POST(req({ ...valid, topic: "x".repeat(501) }));
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("429 after 10 requests from one IP, before any token check", async () => {
+    mockedAuth.mockResolvedValue(false);
+    for (let i = 0; i < 10; i++) {
+      expect((await POST(req(valid, "flood"))).status).toBe(401);
+    }
+    mockedAuth.mockClear();
+
+    const res = await POST(req(valid, "flood"));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(mockedAuth).not.toHaveBeenCalled();
   });
 
   test("500 when ANTHROPIC_API_KEY is missing", async () => {

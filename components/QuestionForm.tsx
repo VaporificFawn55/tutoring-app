@@ -290,6 +290,7 @@ export default function QuestionForm({
           <Input
             value={aiTopic}
             onChange={(e) => setAiTopic(e.target.value)}
+            maxLength={500}
             placeholder="Topic, e.g. 'list slicing'"
             className="flex-1"
           />

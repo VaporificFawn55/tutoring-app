@@ -1,5 +1,6 @@
 import { verifyTeacherToken } from "@/lib/ai/verifyTeacherToken";
 import { shuffleChoices } from "@/lib/ai/shuffleChoices";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 import type { QuestionType } from "@/lib/types";
 
 // Per-type guidance + a JSON Schema describing exactly the fields that type
@@ -120,7 +121,22 @@ const TYPE_SPECS: Record<
   },
 };
 
+// Far more than one tutor drafting by hand needs, low enough to stop a bot.
+const rateLimit = createRateLimiter({ limit: 10, windowMs: 60_000 });
+
+const MAX_TOPIC_LENGTH = 500;
+
 export async function POST(request: Request) {
+  // Checked first so floods are turned away before any parsing, token
+  // verification, or logging.
+  const retryAfter = rateLimit(clientIp(request));
+  if (retryAfter) {
+    return Response.json(
+      { error: "Too many requests. Wait a minute and try again." },
+      { status: 429, headers: { "retry-after": String(retryAfter) } },
+    );
+  }
+
   let body: { idToken?: string; questionType?: QuestionType; topic?: string };
   try {
     body = await request.json();
@@ -128,7 +144,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { idToken, questionType, topic } = body;
+  const { idToken, questionType, topic } = body ?? {};
 
   const isTeacher = await verifyTeacherToken(idToken);
   if (!isTeacher) {
@@ -140,8 +156,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Unknown question type." }, { status: 400 });
   }
 
-  if (!topic || !topic.trim()) {
+  if (typeof topic !== "string" || !topic.trim()) {
     return Response.json({ error: "Topic is required." }, { status: 400 });
+  }
+  if (topic.length > MAX_TOPIC_LENGTH) {
+    return Response.json(
+      { error: `Topic must be ${MAX_TOPIC_LENGTH} characters or fewer.` },
+      { status: 400 },
+    );
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY;

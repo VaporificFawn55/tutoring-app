@@ -123,6 +123,8 @@ NEXT_PUBLIC_STUDENT_EMAIL=
 ANTHROPIC_API_KEY=
 ```
 
+Two more variables are optional; see [Bot protection](#bot-protection).
+
 `ANTHROPIC_API_KEY` is server-only (no `NEXT_PUBLIC_` prefix) and powers the
 "Draft with AI" button. Get one from the
 [Anthropic console](https://console.anthropic.com). The API route that uses
@@ -150,6 +152,58 @@ firebase login
 firebase use <your-project-id>
 firebase deploy --only firestore:rules
 ```
+
+## Bot protection
+
+| Layer | What it stops | Setup |
+| --- | --- | --- |
+| Firestore rules | Reading content without being the teacher or student | Deploy the rules |
+| Closed sign-up | Bots creating accounts | Console |
+| Firebase App Check | Scripts calling Firebase directly | Console + env var |
+| API rate limit | Floods on `/api/generate-question` (10 per minute per IP, per server instance) | None |
+| `robots.txt` + `X-Robots-Tag` | Search engines and well-behaved crawlers | None |
+
+Bots can call Firebase directly with the public API key, skipping the website
+entirely, so the first three layers matter most.
+
+### 1. Deploy the rules
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+### 2. Close sign-up
+
+In Firebase console → Authentication → Settings → **User actions**, untick
+**Enable create (sign-up)**. The app only uses the two accounts you created by
+hand. Keep **email enumeration protection** on.
+
+### 3. Turn on App Check
+
+1. In Google Cloud console → reCAPTCHA, create a **website**, **score-based**
+   key (no checkbox challenge) for your production domain. Don't add
+   `localhost`.
+2. In Firebase console → App Check → **Apps**, register the web app with the
+   **reCAPTCHA Enterprise** provider using that key.
+3. Set `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` in Vercel and redeploy.
+4. For local development, also set the key in `.env.local` along with
+   `NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN=true`. Restart `npm run dev`, copy the
+   token from the browser console, and register it under App Check → Apps →
+   **Manage debug tokens**.
+5. Watch App Check → **APIs** until requests show as verified, then click
+   **Enforce** for Cloud Firestore. Authentication enforcement is a preview
+   feature; enable it separately, after Firestore works.
+
+Nothing is rejected until you enforce. If real sign-ins or reads start failing
+afterwards, click **Unenforce**.
+
+reCAPTCHA Enterprise has a monthly no-cost quota (10,000 assessments at the
+time of writing); see the current pricing before enabling billing.
+
+### Optional: Vercel Firewall
+
+For protection in front of the whole site, open the Vercel project → Firewall
+and enable the bot protection rules, or Attack Challenge Mode during an attack.
 
 ## Local development
 
