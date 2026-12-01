@@ -1,11 +1,16 @@
 import {
   collectionGroup,
+  getCountFromServer,
   getDocs,
   getDoc,
   doc,
+  query,
+  where,
   updateDoc,
   serverTimestamp,
   DocumentReference,
+  FirestoreError,
+  QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import type { Attempt, Question, Submission } from "./types";
@@ -18,15 +23,41 @@ export type PendingAttempt = {
   question: Question;
 };
 
-// No `where` filter on the collectionGroup query — a filtered query needs an
-// explicit collection-group index; a plain fetch doesn't. Volume is low for a
-// single-student app, so filtering client-side is fine.
+// Needs the collection-group index in firestore.indexes.json.
+function pendingQuery() {
+  return query(
+    collectionGroup(db, "attempts"),
+    where("isCorrect", "==", null),
+    where("gradedManually", "==", null)
+  );
+}
+
+async function getPendingDocs(): Promise<QueryDocumentSnapshot[]> {
+  try {
+    return (await getDocs(pendingQuery())).docs;
+  } catch (err) {
+    if ((err as FirestoreError).code !== "failed-precondition") throw err;
+    // The index isn't deployed yet: read every attempt and filter here.
+    console.warn("Pending-attempts index missing; reading all attempts.", err);
+    const snap = await getDocs(collectionGroup(db, "attempts"));
+    return snap.docs.filter((d) => {
+      const data = d.data();
+      return data.isCorrect === null && data.gradedManually === null;
+    });
+  }
+}
+
+export async function countPendingAttempts(): Promise<number> {
+  try {
+    return (await getCountFromServer(pendingQuery())).data().count;
+  } catch {
+    // Offline, or the index is missing.
+    return (await getPendingDocs()).length;
+  }
+}
+
 export async function getPendingAttempts(): Promise<PendingAttempt[]> {
-  const snap = await getDocs(collectionGroup(db, "attempts"));
-  const pending = snap.docs.filter((d) => {
-    const data = d.data();
-    return data.isCorrect === null && data.gradedManually === null;
-  });
+  const pending = await getPendingDocs();
 
   const assignmentCache = new Map<string, string>();
   const questionCache = new Map<string, Question>();

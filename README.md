@@ -143,15 +143,18 @@ Roles are assigned the first time each user signs in — the app writes a `users
 
 ## Firestore security rules
 
-Deploy `firestore.rules` to your project:
+Deploy `firestore.rules` and `firestore.indexes.json` to your project:
 
 ```bash
 # install Firebase CLI if needed
 npm install -g firebase-tools
 firebase login
 firebase use <your-project-id>
-firebase deploy --only firestore:rules
+firebase deploy --only firestore:rules,firestore:indexes
 ```
+
+The index lets the teacher pages query only the answers waiting for review.
+Until it has finished building, they fall back to reading every attempt.
 
 ## Bot protection
 

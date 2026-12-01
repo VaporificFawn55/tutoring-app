@@ -1,6 +1,26 @@
-import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getCountFromServer,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  where,
+  Query,
+} from "firebase/firestore";
 import { db } from "./firebase";
 import type { Submission } from "./types";
+
+// Counts matches without downloading them. Counting needs the server, so if it
+// fails (offline, for example) this reads the documents, from cache if need be.
+async function countDocs(q: Query): Promise<number> {
+  try {
+    return (await getCountFromServer(q)).data().count;
+  } catch {
+    return (await getDocs(q)).size;
+  }
+}
 
 export async function getStudentUid(): Promise<string | null> {
   const snap = await getDocs(
@@ -24,19 +44,22 @@ export async function getScoreSummary(
   studentUid: string
 ): Promise<ScoreSummary> {
   const subId = `${studentUid}_${assignmentId}`;
-  const [subSnap, qSnap] = await Promise.all([
+  const [subSnap, total] = await Promise.all([
     getDoc(doc(db, "submissions", subId)),
-    getDocs(collection(db, "assignments", assignmentId, "questions")),
+    countDocs(collection(db, "assignments", assignmentId, "questions")),
   ]);
-  const total = qSnap.size;
 
   if (!subSnap.exists()) {
     return { submission: null, autoScore: 0, totalAutoGradable: 0, achieved: 0, total };
   }
 
   const submission = { id: subSnap.id, ...subSnap.data() } as Submission;
-  const attSnap = await getDocs(collection(db, "submissions", subId, "attempts"));
-  const gradedCorrect = attSnap.docs.filter((d) => d.data().gradedManually === true).length;
+  const gradedCorrect = await countDocs(
+    query(
+      collection(db, "submissions", subId, "attempts"),
+      where("gradedManually", "==", true)
+    )
+  );
 
   return {
     submission,

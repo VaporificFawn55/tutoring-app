@@ -7,8 +7,9 @@ import {
   getDocs,
   getDoc,
   setDoc,
-  addDoc,
   updateDoc,
+  writeBatch,
+  increment,
   doc,
   query,
   orderBy,
@@ -47,6 +48,13 @@ function grade(q: Question, answer: string): boolean | null {
   );
 }
 
+function markCompleted(subId: string) {
+  return updateDoc(doc(db, "submissions", subId), {
+    status: "completed",
+    completedAt: serverTimestamp(),
+  });
+}
+
 export default function AssignmentRunnerPage() {
   const router = useRouter();
   const params = useParams();
@@ -67,7 +75,8 @@ export default function AssignmentRunnerPage() {
   const [feedback, setFeedback] = useState<Feedback>("idle");
   const [answer, setAnswer] = useState("");
   const [selectedChoice, setSelectedChoice] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  // Questions whose last answer the server refused, with the code that was sent.
+  const [failedSaves, setFailedSaves] = useState<Record<string, string>>({});
   const [finalScore, setFinalScore] = useState<ScoreSummary | null>(null);
 
   // code_exercise working state (reset per question)
@@ -77,6 +86,9 @@ export default function AssignmentRunnerPage() {
     { stdout: string; stderr: string; durationMs: number } | null
   >(null);
   const [rerun, setRerun] = useState(false);
+
+  // Answers the server hasn't confirmed yet.
+  const unconfirmed = useRef(new Set<Promise<void>>());
 
   // Set once the runner finishes loading and again on every navigation.
   const questionStartTime = useRef(0);
@@ -154,6 +166,17 @@ export default function AssignmentRunnerPage() {
         : null;
       const resumeScore = existingSub?.autoScore ?? 0;
 
+      // Every answer is saved but the submission was never marked completed
+      // (the tab closed first, for example), so finish it now.
+      if (
+        existingSub?.status === "in_progress" &&
+        !attSnap.metadata.hasPendingWrites &&
+        qs.length > 0 &&
+        qs.every((q) => done.has(q.id))
+      ) {
+        markCompleted(subId).catch(console.error);
+      }
+
       setQuestions(qs);
       setTotalAutoGradable(autoGradable);
       setDoneIds(done);
@@ -198,7 +221,6 @@ export default function AssignmentRunnerPage() {
     const prior = attemptByQuestion[q.id];
 
     setCurrentIdx(target);
-    setSubmitting(false);
     setRerun(false);
 
     if (prior) {
@@ -216,18 +238,19 @@ export default function AssignmentRunnerPage() {
       setFeedback("idle");
       setAnswer("");
       setSelectedChoice(0);
-      setCode(q.starterCode ?? "");
+      setCode(failedSaves[q.id] ?? q.starterCode ?? "");
       setRunCount(0);
       setLastRun(null);
     }
     questionStartTime.current = Date.now();
   }
 
-  async function handleSubmit() {
-    if (!user || submitting) return;
+  // Doesn't wait for the server. Firestore applies the write to its local cache
+  // at once and sends it in the background, so the result shows immediately.
+  function handleSubmit() {
+    if (!user || feedback !== "idle") return;
     const question = questions[currentIdx];
     if (question.type === "code_exercise" && runCount === 0) return;
-    setSubmitting(true);
 
     const timeSpentMs = Date.now() - questionStartTime.current;
 
@@ -254,61 +277,91 @@ export default function AssignmentRunnerPage() {
       isCorrect = grade(question, answerValue);
     }
 
-    const attemptRef = await addDoc(
-      collection(db, "submissions", subId, "attempts"),
-      {
-        questionId: question.id,
-        answer: answerValue,
-        isCorrect,
-        gradedManually: null,
-        timeSpentMs,
-        createdAt: serverTimestamp(),
-        ...extra,
+    // Correct, or waiting for manual review: either way the question is done.
+    const counted = isCorrect !== false;
+    const scored = counted && isAutoGradable(question);
+    const subRef = doc(db, "submissions", subId);
+    const attemptRef = doc(collection(subRef, "attempts"));
+    const attempt = {
+      questionId: question.id,
+      answer: answerValue,
+      isCorrect,
+      gradedManually: null,
+      timeSpentMs,
+      ...extra,
+    };
+
+    // One batch, so the answer and the score are saved or refused together.
+    const batch = writeBatch(db);
+    batch.set(attemptRef, { ...attempt, createdAt: serverTimestamp() });
+    if (scored) batch.update(subRef, { autoScore: increment(1) });
+    const saved = batch.commit();
+    unconfirmed.current.add(saved);
+
+    setFailedSaves((prev) => {
+      const next = { ...prev };
+      delete next[question.id];
+      return next;
+    });
+    setFeedback(
+      isCorrect === null ? "submitted" : isCorrect ? "correct" : "incorrect"
+    );
+
+    saved.then(
+      () => unconfirmed.current.delete(saved),
+      (error) => {
+        console.error("Answer didn't save", error);
+        unconfirmed.current.delete(saved);
+        setFailedSaves((prev) => ({ ...prev, [question.id]: code }));
+        if (!counted) return;
+
+        // Undo what was shown, and return to the question with what the
+        // student entered so they can submit it again.
+        setDoneIds((prev) => {
+          const next = new Set(prev);
+          next.delete(question.id);
+          return next;
+        });
+        setAttemptByQuestion((prev) => {
+          const next = { ...prev };
+          delete next[question.id];
+          return next;
+        });
+        if (scored) setAutoScore((score) => score - 1);
+        setCurrentIdx(currentIdx);
+        setFeedback("idle");
+        setAnswer(answer);
+        setSelectedChoice(selectedChoice);
+        setCode(code);
+        setRunCount(runCount);
+        setLastRun(lastRun);
+        setRerun(false);
       }
     );
 
-    const newFeedback: Feedback =
-      isCorrect === null ? "submitted" : isCorrect ? "correct" : "incorrect";
-    setFeedback(newFeedback);
+    if (!counted) return;
 
-    if (isCorrect === true || isCorrect === null) {
-      setAttemptByQuestion((prev) => ({
-        ...prev,
-        [question.id]: {
-          id: attemptRef.id,
-          questionId: question.id,
-          answer: answerValue,
-          isCorrect,
-          gradedManually: null,
-          timeSpentMs,
-          createdAt: Timestamp.now(),
-          ...extra,
-        } as Attempt,
-      }));
+    setAttemptByQuestion((prev) => ({
+      ...prev,
+      [question.id]: {
+        ...attempt,
+        id: attemptRef.id,
+        createdAt: Timestamp.now(),
+      } as Attempt,
+    }));
 
-      const newDone = new Set(doneIds);
-      newDone.add(question.id);
+    const newDone = new Set(doneIds).add(question.id);
+    setDoneIds(newDone);
+    if (scored) setAutoScore((score) => score + 1);
 
-      const newAutoScore = [...newDone].filter((qid) => {
-        const q = questions.find((q) => q.id === qid);
-        return q && isAutoGradable(q);
-      }).length;
-
-      const newAllDone = newDone.size === questions.length;
-
-      const subRef = doc(db, "submissions", subId);
-      await updateDoc(subRef, {
-        autoScore: newAutoScore,
-        ...(newAllDone
-          ? { status: "completed", completedAt: serverTimestamp() }
-          : {}),
-      });
-
-      setDoneIds(newDone);
-      setAutoScore(newAutoScore);
+    if (newDone.size === questions.length) {
+      // Wait until every answer is confirmed: a completed submission rejects
+      // new attempts, so a refused answer could never be sent again.
+      Promise.all(unconfirmed.current).then(
+        () => markCompleted(subId).catch(console.error),
+        () => {} // The refused answer is handled above.
+      );
     }
-
-    setSubmitting(false);
   }
 
   if (loading)
@@ -356,7 +409,7 @@ export default function AssignmentRunnerPage() {
 
   const question = questions[currentIdx];
   const isCodingQuestion = question.type === "code_exercise";
-  const inputDisabled = feedback !== "idle" || submitting;
+  const inputDisabled = feedback !== "idle";
   const codeLocked = feedback === "correct" || feedback === "submitted";
 
   return (
@@ -448,7 +501,9 @@ export default function AssignmentRunnerPage() {
               <div className="space-y-2">
                 <CodeRunner
                   key={question.id}
-                  initialCode={question.starterCode ?? ""}
+                  initialCode={
+                    failedSaves[question.id] ?? question.starterCode ?? ""
+                  }
                   stdin={question.stdinInput}
                   onCodeChange={setCode}
                   onRun={handleCodeRun}
@@ -496,9 +551,7 @@ export default function AssignmentRunnerPage() {
               onChange={(e) => setAnswer(e.target.value)}
               disabled={inputDisabled}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && feedback === "idle" && !submitting) {
-                  handleSubmit();
-                }
+                if (e.key === "Enter") handleSubmit();
               }}
               placeholder="Your answer…"
             />
@@ -526,14 +579,17 @@ export default function AssignmentRunnerPage() {
           {feedback === "submitted" && (
             <Alert tone="info">Answer submitted for review.</Alert>
           )}
+          {question.id in failedSaves && (
+            <Alert tone="danger">
+              Your last answer didn&apos;t save. Please submit it again.
+            </Alert>
+          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-1">
             {feedback === "idle" && (
               <Button
                 onClick={handleSubmit}
-                loading={submitting}
-                loadingLabel="Submitting…"
                 disabled={isCodingQuestion && runCount === 0}
               >
                 Submit

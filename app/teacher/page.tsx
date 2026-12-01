@@ -12,7 +12,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { getPendingAttempts } from "@/lib/grading";
+import { countPendingAttempts } from "@/lib/grading";
 import type { Assignment } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -34,14 +34,14 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     async function load() {
-      const [aSnap, pending] = await Promise.all([
+      const [aSnap, pendingCount] = await Promise.all([
         getDocs(query(collection(db, "assignments"), orderBy("createdAt"))),
-        getPendingAttempts(),
+        countPendingAttempts(),
       ]);
       setAssignments(
         aSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Assignment)
       );
-      setNeedsReviewCount(pending.length);
+      setNeedsReviewCount(pendingCount);
       setLoading(false);
     }
     load();

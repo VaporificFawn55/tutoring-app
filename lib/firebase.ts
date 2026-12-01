@@ -1,7 +1,13 @@
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAuth, Auth } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  Firestore,
+} from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -47,6 +53,21 @@ if (app && recaptchaSiteKey) {
   });
 }
 
+// Keeps the cache and any unsent writes in IndexedDB, so an answer submitted
+// just before the tab closes is still sent on the next visit.
+function initDb(app: FirebaseApp): Firestore {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    // Already initialized: dev hot reload runs this module again.
+    return getFirestore(app);
+  }
+}
+
 export const auth = (isBrowser && app ? getAuth(app) : null) as Auth;
-export const db = (isBrowser && app ? getFirestore(app) : null) as Firestore;
+export const db = (isBrowser && app ? initDb(app) : null) as Firestore;
  
