@@ -49,3 +49,9 @@ The second call is mixed up, because the order changed.
 
 # Learn more on W3Schools
 • Arguments: https://www.w3schools.com/python/python_arguments.asp
+
+```cheatsheet
+def greet(name): | name is a parameter
+greet("Mia") | "Mia" is the argument
+def pet(kind, name): | two parameters
+```

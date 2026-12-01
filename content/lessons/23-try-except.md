@@ -64,3 +64,9 @@ This program asks questions. Copy it into the Playground tab. Type one answer pe
 
 # Learn more on W3Schools
 • try and except: https://www.w3schools.com/python/python_try_except.asp
+
+```cheatsheet
+try: | run risky code
+except ValueError: | if a value is bad
+except ZeroDivisionError: | if you divide by zero
+```

@@ -225,8 +225,9 @@ each one from the Lessons tab. Options go after `--`:
   imported it, including any edits made to it.
 - `--check` only reads the files; no sign-in.
 
-Lessons whose title already exists are skipped. After importing, edit lessons in
-the app; changing the files doesn't update them. Only code blocks marked
+Lessons whose title already exists are skipped, except that one with no cheat
+sheet yet gets one added. After importing, edit lessons in the app; changing the
+files doesn't update them. Only code blocks marked
 `python run` get a Run button (those boxes can't take `input()`).
 
 ### Styling lesson text
@@ -234,6 +235,10 @@ the app; changing the files doesn't update them. Only code blocks marked
 In a text block, start a line with `# ` for a header or `## ` for a smaller one,
 wrap words in `**two stars**` for bold, and indent a line 4 spaces to show it as
 a sample. The **Group** field sets which heading a lesson is listed under.
+
+The student's Lessons tab opens on the first topic. Beside each lesson the
+student sees a topic menu, an "On this page" list built from the `# ` headers,
+and the **Cheat sheet** field (one `code | meaning` item per line).
 
 ## Local development
 

@@ -113,3 +113,10 @@ for row in range(1, 6):
 
 # Learn more on W3Schools
 • Nested loops (see the section on this page): https://www.w3schools.com/python/python_for_loops.asp
+
+```cheatsheet
+for row in range(3): | outer loop
+for col in range(5): | inner loop, indented
+print("*", end="") | stay on the line
+print() | start a new line
+```

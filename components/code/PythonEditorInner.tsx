@@ -22,11 +22,17 @@ const pythonHighlightStyle = HighlightStyle.define([
   { tag: tags.operator, color: "#000000" },
 ]);
 
+const transparentBackground = EditorView.theme({
+  "&": { backgroundColor: "transparent !important" },
+});
+
 export interface PythonEditorInnerProps {
   value: string;
   onChange?: (value: string) => void;
   readOnly?: boolean;
   minHeight?: string;
+  /** No border, line numbers or background, for use inside another box. */
+  plain?: boolean;
 }
 
 export default function PythonEditorInner({
@@ -34,6 +40,7 @@ export default function PythonEditorInner({
   onChange,
   readOnly = false,
   minHeight = "12rem",
+  plain = false,
 }: PythonEditorInnerProps) {
   // CodeMirror has no awareness of the site's own theme, so it's sourced
   // from the same context the nav toggle writes to. The custom light-tuned
@@ -42,7 +49,11 @@ export default function PythonEditorInner({
   const { theme } = useTheme();
 
   return (
-    <div className="overflow-hidden rounded-md border border-border">
+    <div
+      className={
+        plain ? undefined : "overflow-hidden rounded-md border border-border"
+      }
+    >
       <CodeMirror
         value={value}
         onChange={onChange}
@@ -53,15 +64,16 @@ export default function PythonEditorInner({
         basicSetup={{
           // Autocompletion is off on purpose — don't let the editor write the
           // answer for a student who is learning.
-          lineNumbers: true,
+          lineNumbers: !plain,
           foldGutter: false,
           autocompletion: false,
-          highlightActiveLine: !readOnly,
+          highlightActiveLine: !readOnly && !plain,
         }}
         extensions={[
           python(),
           EditorView.lineWrapping,
           ...(theme === "light" ? [syntaxHighlighting(pythonHighlightStyle)] : []),
+          ...(plain ? [transparentBackground] : []),
         ]}
         className="text-sm"
       />

@@ -1,5 +1,11 @@
 import { describe, test, expect } from "vitest";
-import { parseLessonText, splitBold } from "./lessonText";
+import {
+  headingId,
+  lessonSections,
+  parseCheatSheet,
+  parseLessonText,
+  splitBold,
+} from "./lessonText";
 
 describe("parseLessonText", () => {
   test("separates headers from the text under them", () => {
@@ -54,5 +60,33 @@ describe("splitBold", () => {
     "(a)**2 + (b)**2",
   ])("leaves Python's power operator alone: %s", (text) => {
     expect(splitBold(text)).toEqual([{ bold: false, text }]);
+  });
+});
+
+describe("lessonSections", () => {
+  test("lists only # headers, with ids that match what is rendered", () => {
+    const sections = lessonSections([
+      { kind: "text", text: "# Math\nwords\n## Smaller" },
+      { kind: "code", code: "# not a header", runnable: true, language: "python" },
+      { kind: "text", text: "intro\n# **Bold** one" },
+    ]);
+    expect(sections).toEqual([
+      { id: headingId(0, 0), title: "Math" },
+      { id: headingId(2, 1), title: "Bold one" },
+    ]);
+  });
+});
+
+describe("parseCheatSheet", () => {
+  test("splits each line at the last bar and skips blank lines", () => {
+    expect(parseCheatSheet("// | whole groups\n\n a | b | either \r\nTip only")).toEqual([
+      { code: "//", meaning: "whole groups" },
+      { code: "a | b", meaning: "either" },
+      { code: "", meaning: "Tip only" },
+    ]);
+  });
+
+  test("is empty when a lesson has none", () => {
+    expect(parseCheatSheet(undefined)).toEqual([]);
   });
 });

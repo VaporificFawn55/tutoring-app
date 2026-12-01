@@ -59,3 +59,9 @@ int() can only read text that looks like a whole number. int("12") works. int("t
 
 # Learn more on W3Schools
 • Changing types: https://www.w3schools.com/python/python_casting.asp
+
+```cheatsheet
+int("5") | text to whole number
+float("3.5") | text to decimal
+str(5) | number to text
+```

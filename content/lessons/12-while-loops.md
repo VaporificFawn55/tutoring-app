@@ -77,3 +77,9 @@ print("Starting!")
 
 # Learn more on W3Schools
 • while loops: https://www.w3schools.com/python/python_while_loops.asp
+
+```cheatsheet
+while x > 0: | repeat while True
+x -= 1 | take away 1
+x += 1 | add 1
+```

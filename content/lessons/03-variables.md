@@ -60,3 +60,9 @@ print(score)
 # Learn more on W3Schools
 • Variables: https://www.w3schools.com/python/python_variables.asp
 • Variable names: https://www.w3schools.com/python/python_variables_names.asp
+
+```cheatsheet
+score = 10 | save a value
+score = score + 5 | change it
+print(score) | show it
+```

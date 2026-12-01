@@ -33,3 +33,8 @@ Try to add a short comment every few lines. It helps you remember what your code
 
 # Learn more on W3Schools
 • Comments: https://www.w3schools.com/python/python_comments.asp
+
+```cheatsheet
+# note | Python skips it
+x = 1  # note | a note after code
+```

@@ -113,3 +113,9 @@ Check your work: if the user types 4, the answer is 10.
 # Learn more on W3Schools
 • for loops: https://www.w3schools.com/python/python_for_loops.asp
 • range(): https://www.w3schools.com/python/python_range.asp
+
+```cheatsheet
+for i in range(5): | counts 0 to 4
+range(1, 6) | 1 to 5
+range(0, 10, 2) | count by 2s
+```

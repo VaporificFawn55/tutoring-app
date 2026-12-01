@@ -27,6 +27,8 @@ export default function LessonEditorPage() {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [group, setGroup] = useState("");
+  const [cheatSheet, setCheatSheet] = useState("");
+  const [hasCheatSheet, setHasCheatSheet] = useState(false);
   const [order, setOrder] = useState(1);
   const [blocks, setBlocks] = useState<LessonBlock[]>([]);
   const [saving, setSaving] = useState(false);
@@ -44,6 +46,8 @@ export default function LessonEditorPage() {
       setTitle(l.title);
       setSummary(l.summary);
       setGroup(l.group ?? "");
+      setCheatSheet(l.cheatSheet ?? "");
+      setHasCheatSheet(l.cheatSheet !== undefined);
       setOrder(l.order);
       setBlocks(l.blocks ?? []);
       setPublished(l.published === true);
@@ -76,6 +80,10 @@ export default function LessonEditorPage() {
         title: title.trim(),
         summary: summary.trim(),
         group: group.trim(),
+        // Left off until there is one, so the import script can still add it.
+        ...(cheatSheet.trim() || hasCheatSheet
+          ? { cheatSheet: cheatSheet.trim() }
+          : {}),
         order: Number(order),
         blocks,
         updatedAt: serverTimestamp(),
@@ -133,6 +141,18 @@ export default function LessonEditorPage() {
             hint="Heading this lesson is listed under, like Loops. Optional."
           >
             <Input value={group} onChange={(e) => setGroup(e.target.value)} />
+          </Field>
+          <Field
+            label="Cheat sheet"
+            hint="Shown beside the lesson. One item per line, like: // | whole groups"
+          >
+            <Textarea
+              autoGrow
+              rows={3}
+              value={cheatSheet}
+              onChange={(e) => setCheatSheet(e.target.value)}
+              className="font-mono text-xs"
+            />
           </Field>
           <Field label="Order" hint="Position in the student's lesson library.">
             <Input

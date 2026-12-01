@@ -70,3 +70,12 @@ print(password == "Dragon")
 # Learn more on W3Schools
 • Booleans: https://www.w3schools.com/python/python_booleans.asp
 • Comparisons: https://www.w3schools.com/python/python_operators_comparison.asp
+
+```cheatsheet
+== | equal to
+!= | not equal to
+< | less than
+> | greater than
+<= | less than or equal
+>= | greater than or equal
+```

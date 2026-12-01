@@ -83,3 +83,13 @@ Write down the mistakes you make most. Write how you fixed each one.
 
 # Learn more on W3Schools
 • Error types: https://www.w3schools.com/python/python_ref_exceptions.asp
+
+```cheatsheet
+SyntaxError | Python cannot read it
+NameError | unknown name
+IndentationError | wrong spaces
+TypeError | mixed types
+ValueError | bad value
+IndexError | no item at that number
+KeyError | no such key
+```

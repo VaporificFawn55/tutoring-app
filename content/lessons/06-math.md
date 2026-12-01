@@ -160,3 +160,13 @@ print("Slices left over:", left)
 
 # Learn more on W3Schools
 • Math signs: https://www.w3schools.com/python/python_operators_arithmetic.asp
+
+```cheatsheet
++ | add
+- | take away
+* | multiply
+/ | divide
+// | whole groups
+% | leftover
+** | power
+```

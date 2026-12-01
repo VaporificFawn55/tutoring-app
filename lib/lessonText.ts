@@ -6,6 +6,8 @@
 //   lines indented 4 spaces are shown as a code-style sample
 // Everything else is shown exactly as typed.
 
+import type { LessonBlock } from "./types";
+
 export type LessonTextPart =
   | { kind: "heading"; level: 1 | 2; text: string }
   | { kind: "sample"; text: string }
@@ -57,4 +59,43 @@ export function splitBold(text: string): { bold: boolean; text: string }[] {
     .split(BOLD)
     .map((run, i) => ({ bold: i % 2 === 1, text: run }))
     .filter((run) => run.text);
+}
+
+export type LessonSection = { id: string; title: string };
+
+export const headingId = (block: number, part: number) =>
+  `section-${block}-${part}`;
+
+/** The "# " headers of a lesson, for the "On this page" list. */
+export function lessonSections(blocks: LessonBlock[]): LessonSection[] {
+  return blocks.flatMap((block, b) =>
+    block.kind !== "text"
+      ? []
+      : parseLessonText(block.text).flatMap((part, p) =>
+          part.kind === "heading" && part.level === 1
+            ? [
+                {
+                  id: headingId(b, p),
+                  title: splitBold(part.text).map((run) => run.text).join(""),
+                },
+              ]
+            : [],
+        ),
+  );
+}
+
+export type CheatSheetItem = { code: string; meaning: string };
+
+/** A cheat sheet is typed one item per line, as "code | meaning". */
+export function parseCheatSheet(source: string | undefined): CheatSheetItem[] {
+  return (source ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const bar = line.lastIndexOf("|");
+      return bar === -1
+        ? { code: "", meaning: line }
+        : { code: line.slice(0, bar).trim(), meaning: line.slice(bar + 1).trim() };
+    });
 }

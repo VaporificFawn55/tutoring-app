@@ -129,3 +129,12 @@ In the Playground, type one answer per line, like this:
 • Get items: https://www.w3schools.com/python/python_lists_access.asp
 • Add items: https://www.w3schools.com/python/python_lists_add.asp
 • Remove items: https://www.w3schools.com/python/python_lists_remove.asp
+
+```cheatsheet
+pets = ["dog", "cat"] | make a list
+pets[0] | first item
+pets[-1] | last item
+pets.append("fish") | add to the end
+pets.remove("dog") | take one out
+len(pets) | count the items
+```

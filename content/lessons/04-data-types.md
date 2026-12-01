@@ -81,3 +81,11 @@ print(lives, type(lives))
 
 # Learn more on W3Schools
 • Data types: https://www.w3schools.com/python/python_datatypes.asp
+
+```cheatsheet
+int | whole number, like 7
+float | decimal, like 7.5
+str | text, like "7"
+bool | True or False
+type(x) | check the type
+```

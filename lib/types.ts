@@ -81,6 +81,8 @@ export type Lesson = {
   blocks: LessonBlock[];
   // Heading the lesson is listed under (e.g. "Loops"); absent or "" => "Other".
   group?: string;
+  // Shown beside the lesson, one "code | meaning" item per line.
+  cheatSheet?: string;
   tags?: string[];
   published: boolean;
   createdBy: string;

@@ -123,3 +123,11 @@ print(bag)
 • Dictionaries: https://www.w3schools.com/python/python_dictionaries.asp
 • Loop dictionaries: https://www.w3schools.com/python/python_dictionaries_loop.asp
 • split(): https://www.w3schools.com/python/ref_string_split.asp
+
+```cheatsheet
+p = {"hp": 100} | make a dictionary
+p["hp"] | look up a value
+p["hp"] = 80 | change or add
+"hp" in p | is the key there?
+p.items() | keys with values
+```

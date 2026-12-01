@@ -137,3 +137,11 @@ Make sure your app loads its saved data when you open it again. Then add one new
 • Open and read files: https://www.w3schools.com/python/python_file_open.asp
 • Write files: https://www.w3schools.com/python/python_file_write.asp
 • try and except: https://www.w3schools.com/python/python_try_except.asp
+
+```cheatsheet
+open("a.txt", "w") | write (erases old text)
+open("a.txt", "a") | add to the end
+open("a.txt", "r") | read
+file.write("text") | put text in
+file.read() | read it all
+```

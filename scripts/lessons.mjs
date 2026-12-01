@@ -9,6 +9,7 @@
 //
 //   ```python run      <- code the student can run
 //   ```python          <- read-only code (needs input(), or shouldn't be run)
+//   ```cheatsheet      <- "code | meaning" lines shown beside the lesson
 
 import { readdir, readFile } from "node:fs/promises";
 
@@ -24,8 +25,9 @@ export function parseLesson(source) {
   const [, title, group, summary, body] = match;
 
   const blocks = [];
+  let cheatSheet;
   let lines = [];
-  let runnable = null; // null while reading text, true/false inside a code block
+  let fence = null; // null while reading text, else the kind of block we're in
 
   function flushText() {
     const text = lines.join("\n").replace(/^\n+|\s+$/g, "");
@@ -34,24 +36,35 @@ export function parseLesson(source) {
   }
 
   for (const line of body.split("\n")) {
-    const opening = runnable === null && line.match(/^```python( run)?\s*$/);
+    const opening = fence === null && line.match(/^```(python run|python|cheatsheet)\s*$/);
     if (opening) {
       flushText();
-      runnable = Boolean(opening[1]);
-    } else if (runnable !== null && line.trim() === "```") {
-      blocks.push({ kind: "code", code: lines.join("\n"), runnable, language: "python" });
+      fence = opening[1];
+    } else if (fence !== null && line.trim() === "```") {
+      if (fence === "cheatsheet") {
+        cheatSheet = lines.join("\n").trim();
+      } else {
+        const runnable = fence === "python run";
+        blocks.push({ kind: "code", code: lines.join("\n"), runnable, language: "python" });
+      }
       lines = [];
-      runnable = null;
-    } else if (runnable === null && line.startsWith("```")) {
+      fence = null;
+    } else if (fence === null && line.startsWith("```")) {
       throw new Error(`unsupported code block: ${line}`);
     } else {
       lines.push(line);
     }
   }
-  if (runnable !== null) throw new Error("a code block is never closed");
+  if (fence !== null) throw new Error("a code block is never closed");
   flushText();
 
-  return { title: title.trim(), group: group.trim(), summary: summary.trim(), blocks };
+  return {
+    title: title.trim(),
+    group: group.trim(),
+    summary: summary.trim(),
+    blocks,
+    ...(cheatSheet && { cheatSheet }),
+  };
 }
 
 /** All lessons, in file-name order. */

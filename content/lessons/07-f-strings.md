@@ -69,3 +69,9 @@ print(f"{hero} | Level {level} | Health {health}")
 
 # Learn more on W3Schools
 • f-strings: https://www.w3schools.com/python/python_string_formatting.asp
+
+```cheatsheet
+f"Hi {name}" | put a variable in text
+f"{x + 1}" | math inside text
+f"{price:.2f}" | 2 digits after the dot
+```

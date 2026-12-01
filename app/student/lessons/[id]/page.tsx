@@ -1,77 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import type { Lesson } from "@/lib/types";
-import { CodeRunner } from "@/components/code/CodeRunner";
-import { LessonText } from "@/components/LessonText";
-import { PythonEditor } from "@/components/code/PythonEditor";
+import { usePublishedLessons } from "@/contexts/PublishedLessonsContext";
+import { LessonReader } from "@/components/LessonReader";
 import { Container } from "@/components/ui/Container";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { PageHeader } from "@/components/ui/PageHeader";
 
 export default function LessonReaderPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const { lessons, failed } = usePublishedLessons();
+  const lesson = lessons?.find((l) => l.id === id);
 
-  const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [loading, setLoading] = useState(true);
-
+  // Unpublished or unknown lessons go back to the list, which also reports a
+  // failed load.
+  const unavailable = failed || (lessons !== null && !lesson);
   useEffect(() => {
-    async function load() {
-      try {
-        const snap = await getDoc(doc(db, "lessons", id));
-        if (!snap.exists() || snap.data().published !== true) {
-          router.replace("/student/lessons");
-          return;
-        }
-        setLesson({ id: snap.id, ...snap.data() } as Lesson);
-      } catch {
-        router.replace("/student/lessons");
-        return;
-      }
-      setLoading(false);
-    }
-    load();
-  }, [id, router]);
+    if (unavailable) router.replace("/student/lessons");
+  }, [unavailable, router]);
 
-  if (loading || !lesson)
+  if (!lessons || !lesson)
     return (
       <Container width="wide">
         <LoadingState />
       </Container>
     );
 
-  return (
-    <Container width="wide">
-      <PageHeader
-        title={lesson.title}
-        titleSize="large"
-        backHref="/student/lessons"
-        backLabel="Lessons"
-      />
-
-      <div className="space-y-6">
-        {lesson.blocks.map((block, i) =>
-          block.kind === "text" ? (
-            <LessonText key={i} text={block.text} />
-          ) : block.runnable ? (
-            // Lesson examples are short, so the boxes hug the code instead of
-            // using the roomy default meant for writing answers.
-            <CodeRunner
-              key={i}
-              initialCode={block.code}
-              showStdin={false}
-              minHeight="3rem"
-            />
-          ) : (
-            <PythonEditor key={i} value={block.code} readOnly minHeight="0" />
-          )
-        )}
-      </div>
-    </Container>
-  );
+  // Keyed so code boxes and their output start fresh on each topic.
+  return <LessonReader key={lesson.id} lesson={lesson} lessons={lessons} />;
 }

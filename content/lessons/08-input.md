@@ -93,3 +93,9 @@ If the user types a word like twelve, int() causes a ValueError. Type digits, li
 # Learn more on W3Schools
 • User input: https://www.w3schools.com/python/python_user_input.asp
 • Changing types: https://www.w3schools.com/python/python_casting.asp
+
+```cheatsheet
+input("Name? ") | ask a question
+int(input("Age? ")) | ask for a whole number
+float(input("Price? ")) | ask for a decimal
+```

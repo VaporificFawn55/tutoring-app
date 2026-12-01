@@ -47,3 +47,9 @@ print(4 + 4 >= 8)
 
 # Learn more on W3Schools
 • and, or, not: https://www.w3schools.com/python/python_operators_logical.asp
+
+```cheatsheet
+a and b | both must be True
+a or b | at least one is True
+not a | flip the answer
+```

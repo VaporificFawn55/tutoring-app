@@ -8,7 +8,8 @@
 //
 // You sign in as the teacher by typing the password here; it is never saved.
 // Lessons whose title already exists are skipped, so edits made in the app are
-// never overwritten. If App Check is enforced for Authentication or Firestore,
+// never overwritten; the one exception is that a lesson with no cheat sheet yet
+// gets one added. If App Check is enforced for Authentication or Firestore,
 // Firebase will reject this script.
 
 import { createInterface } from "node:readline";
@@ -139,15 +140,24 @@ try {
   const { docs } = await getDocs(collection(db, "lessons"));
   const numbered = docs.filter((d) => NUMBERED_TITLES.has(d.data().title));
   const removing = new Set(removeNumbered ? numbered : []);
-  const kept = docs.filter((d) => !removing.has(d)).map((d) => d.data());
+  const keptDocs = docs.filter((d) => !removing.has(d));
+  const kept = keptDocs.map((d) => d.data());
   const titles = new Set(kept.map((l) => l.title));
   const missing = lessons.filter((l) => !titles.has(l.title));
 
-  if (missing.length || removing.size) {
+  const cheatSheets = new Map(lessons.map((l) => [l.title, l.cheatSheet]));
+  const needsCheatSheet = keptDocs.filter(
+    (d) => d.data().cheatSheet === undefined && cheatSheets.get(d.data().title),
+  );
+
+  if (missing.length || removing.size || needsCheatSheet.length) {
     // New lessons go after the ones being kept. One batch: all or nothing.
     let order = Math.max(0, ...kept.map((l) => l.order ?? 0));
     const batch = writeBatch(db);
     for (const old of removing) batch.delete(old.ref);
+    for (const d of needsCheatSheet) {
+      batch.update(d.ref, { cheatSheet: cheatSheets.get(d.data().title) });
+    }
     for (const lesson of missing) {
       batch.set(doc(collection(db, "lessons")), {
         ...lesson,
@@ -161,6 +171,7 @@ try {
   }
 
   console.log(`Added ${missing.length} lessons. Removed ${removing.size} old numbered lessons.`);
+  console.log(`Added a cheat sheet to ${needsCheatSheet.length} lessons already there.`);
   const skipped = lessons.filter((l) => titles.has(l.title)).map((l) => l.title);
   if (skipped.length) console.log(`Skipped, already there: ${skipped.join(", ")}`);
   if (numbered.length && !removeNumbered) {

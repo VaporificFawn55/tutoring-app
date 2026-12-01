@@ -228,3 +228,10 @@ Add an A+ grade to the grade machine.
 • elif: https://www.w3schools.com/python/python_if_elif.asp
 • else: https://www.w3schools.com/python/python_if_else.asp
 • Nested if: https://www.w3schools.com/python/python_if_nested_if.asp
+
+```cheatsheet
+if x > 5: | check a condition
+elif x > 2: | check another
+else: | everything left over
+Tab key | indent the lines inside
+```

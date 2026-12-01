@@ -124,3 +124,10 @@ Hint: you already have average. Make a new counter. Compare each score with aver
 • sum(): https://www.w3schools.com/python/ref_func_sum.asp
 • max(): https://www.w3schools.com/python/ref_func_max.asp
 • min(): https://www.w3schools.com/python/ref_func_min.asp
+
+```cheatsheet
+for item in items: | visit each item
+sum(scores) | add them up
+max(scores) | highest
+min(scores) | lowest
+```

@@ -128,3 +128,8 @@ Copy it into the Playground. Type one answer per line in the "Program input" box
 
 # Learn more on W3Schools
 • Functions: https://www.w3schools.com/python/python_functions.asp
+
+```cheatsheet
+def greet(): | make a function
+greet() | call it
+```

@@ -115,3 +115,8 @@ Add one more function to your math toolkit. Call it two times with different arg
 # Learn more on W3Schools
 • return: https://www.w3schools.com/python/ref_keyword_return.asp
 • Functions: https://www.w3schools.com/python/python_functions.asp
+
+```cheatsheet
+return a + b | send a value back
+x = add(2, 3) | save the result
+```

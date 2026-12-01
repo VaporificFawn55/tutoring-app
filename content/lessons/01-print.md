@@ -85,3 +85,10 @@ print("ha" * 3)
 
 # Learn more on W3Schools
 • print(): https://www.w3schools.com/python/ref_func_print.asp
+
+```cheatsheet
+print("Hi") | show text
+print(a, b) | show many things
+print("Hi", end=" ") | stay on the line
+"ha" * 3 | repeat text
+```

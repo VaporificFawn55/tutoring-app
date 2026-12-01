@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { groupLessons } from "./lessons";
+import { groupLessons, searchLessons } from "./lessons";
 import type { Lesson } from "./types";
 
 const lesson = (title: string, group?: string) => ({ title, group }) as Lesson;
@@ -32,5 +32,21 @@ describe("groupLessons", () => {
 
   test("returns nothing for no lessons", () => {
     expect(groupLessons([])).toEqual([]);
+  });
+});
+
+describe("searchLessons", () => {
+  const all = [lesson("while Loops", "Loops"), lesson("Math", "Basics")];
+  const titles = (q: string) => searchLessons(all, q).map((l) => l.title);
+
+  test("matches title or group, ignoring case and outer spaces", () => {
+    expect(titles("  MATH ")).toEqual(["Math"]);
+    expect(titles("loops")).toEqual(["while Loops"]);
+    expect(titles("basics")).toEqual(["Math"]);
+  });
+
+  test("returns everything for a blank search, nothing for no match", () => {
+    expect(titles("  ")).toEqual(["while Loops", "Math"]);
+    expect(titles("zebra")).toEqual([]);
   });
 });

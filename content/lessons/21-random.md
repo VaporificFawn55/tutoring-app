@@ -41,3 +41,9 @@ print(computer)
 
 # Learn more on W3Schools
 • random: https://www.w3schools.com/python/module_random.asp
+
+```cheatsheet
+import random | get the tool kit
+random.randint(1, 10) | number from 1 to 10
+random.choice(pets) | pick one item
+```

@@ -47,6 +47,15 @@ export function groupLessons(lessons: Lesson[]): LessonGroup[] {
   return [...groups].map(([name, members]) => ({ name, lessons: members }));
 }
 
+/** Lessons whose title, group, or summary contains the search words. */
+export function searchLessons(lessons: Lesson[], query: string): Lesson[] {
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return lessons;
+  return lessons.filter((l) =>
+    [l.title, l.group, l.summary].some((v) => v?.toLowerCase().includes(wanted)),
+  );
+}
+
 export function newTextBlock(): LessonBlock {
   return { kind: "text", text: "" };
 }
